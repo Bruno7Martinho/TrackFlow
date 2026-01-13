@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minhas Entregas</title>
+    
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            font-size: 16px;
+        }
+
+        body {
+            background: #f5f5f5;
+            color: #333;
+            padding-bottom: 70px;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* HEADER RESPONSIVO */
+        .header {
+            background: linear-gradient(135deg, #424242 0%, #212121 100%);
+            color: white;
+            padding: 15px 10px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            border-bottom: 3px solid #d32f2f;
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                padding: 12px 8px;
+            }
+        }
+
+        .back-button {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #d32f2f;
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .back-button:hover {
+            background: #b71c1c;
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .header h1 {
+            font-size: 1.4rem;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding: 0 50px;
+        }
+
+        .header p {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin-bottom: 0;
+        }
+
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 1.2rem;
+                padding: 0 45px;
+            }
+            
+            .header p {
+                font-size: 0.75rem;
+            }
+            
+            .back-button {
+                width: 32px;
+                height: 32px;
+                font-size: 16px;
+            }
+        }
+
+        /* CONTAINER RESPONSIVO */
+        .container {
+            padding: 15px;
+            max-width: 500px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 10px;
+            }
+        }
+
+        /* CARDS RESPONSIVOS */
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            border-left: 4px solid #d32f2f;
+        }
+
+        @media (max-width: 480px) {
+            .card {
+                padding: 12px;
+                margin-bottom: 12px;
+                border-radius: 8px;
+            }
+        }
+
+        .card-title {
+            color: #d32f2f;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @media (max-width: 480px) {
+            .card-title {
+                font-size: 1rem;
+                margin-bottom: 10px;
+            }
+        }
+
+        /* FILTROS RESPONSIVOS */
+        .filtros {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 480px) {
+            .filtros {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+        }
+
+        .form-group {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #444;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 480px) {
+            label {
+                font-size: 0.85rem;
+                margin-bottom: 5px;
+            }
+        }
+
+        select, input[type="month"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            background: #f9f9f9;
+            transition: all 0.3s;
+            height: 44px;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+
+        @media (max-width: 480px) {
+            select, input[type="month"] {
+                padding: 8px;
+                font-size: 0.9rem;
+                height: 40px;
+            }
+        }
+
+        select:focus, input:focus {
+            border-color: #d32f2f;
+            outline: none;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.1);
+        }
+
+        /* RESUMO RESPONSIVO */
+        .resumo-total {
+            background: linear-gradient(135deg, #424242 0%, #212121 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 2px solid #d32f2f;
+            text-align: center;
+        }
+
+        @media (max-width: 480px) {
+            .resumo-total {
+                padding: 12px;
+                margin: 12px 0;
+            }
+        }
+
+        .total-periodo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #ffccbc;
+            margin-top: 8px;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+        }
+
+        @media (max-width: 480px) {
+            .total-periodo {
+                font-size: 1.6rem;
+                margin-top: 6px;
+            }
+        }
+
+        /* DIÁRIAS RESPONSIVAS */
+        .diaria-item {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-left: 4px solid #78909c;
+            border: 1px solid #eee;
+            transition: all 0.3s;
+        }
+
+        @media (max-width: 480px) {
+            .diaria-item {
+                padding: 12px;
+                margin-bottom: 10px;
+                border-radius: 6px;
+            }
+        }
+
+        .diaria-item:hover {
+            border-color: #d32f2f;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .diaria-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px dashed #ddd;
+        }
+
+        @media (max-width: 480px) {
+            .diaria-header {
+                margin-bottom: 10px;
+                padding-bottom: 6px;
+            }
+        }
+
+        .diaria-data {
+            font-weight: bold;
+            color: #424242;
+            font-size: 0.95rem;
+        }
+
+        @media (max-width: 480px) {
+            .diaria-data {
+                font-size: 0.9rem;
+            }
+        }
+
+        .diaria-total {
+            color: #d32f2f;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        @media (max-width: 480px) {
+            .diaria-total {
+                font-size: 1rem;
+            }
+        }
+
+        /* ENTREGAS RESPONSIVAS */
+        .entrega-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 480px) {
+            .entrega-item {
+                padding: 6px 0;
+                font-size: 0.85rem;
+                flex-wrap: wrap;
+            }
+        }
+
+        .entrega-item:last-child {
+            border-bottom: none;
+        }
+
+        .entrega-cidade {
+            font-weight: 600;
+            color: #333;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        @media (max-width: 480px) {
+            .entrega-cidade {
+                min-width: 100px;
+                font-size: 0.85rem;
+            }
+        }
+
+        .entrega-detalhes {
+            color: #666;
+            margin: 0 8px;
+            font-size: 0.85rem;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 480px) {
+            .entrega-detalhes {
+                margin: 0 5px;
+                font-size: 0.8rem;
+            }
+        }
+
+        .entrega-valor {
+            color: #d32f2f;
+            font-weight: bold;
+            min-width: 80px;
+            text-align: right;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 480px) {
+            .entrega-valor {
+                min-width: 70px;
+                font-size: 0.85rem;
+            }
+            
+            /* Em telas muito pequenas, empilha os detalhes */
+            @media (max-width: 360px) {
+                .entrega-item {
+                    flex-direction: column;
+                    align-items: flex-start;
+                    gap: 4px;
+                }
+                
+                .entrega-detalhes, .entrega-valor {
+                    margin-left: 0;
+                    text-align: left;
+                }
+            }
+        }
+
+        /* NAVBAR RESPONSIVA */
+        .nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            display: flex;
+            background: #424242;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.2);
+            border-top: 2px solid #d32f2f;
+            z-index: 100;
+        }
+
+        .nav button {
+            flex: 1;
+            padding: 12px 5px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        @media (max-width: 480px) {
+            .nav button {
+                padding: 10px 3px;
+                font-size: 0.75rem;
+                min-height: 48px;
+            }
+        }
+
+        .nav button:hover {
+            background: rgba(211, 47, 47, 0.2);
+        }
+
+        .nav button.active {
+            background: #d32f2f;
+            color: white;
+        }
+
+        /* LOADING E ESTADOS VAZIOS */
+        .loading {
+            text-align: center;
+            padding: 30px 15px;
+            color: #666;
+        }
+
+        @media (max-width: 480px) {
+            .loading {
+                padding: 25px 10px;
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px 15px;
+            color: #666;
+            background: #f9f9f9;
+            border-radius: 8px;
+            border: 2px dashed #ddd;
+        }
+
+        @media (max-width: 480px) {
+            .empty-state {
+                padding: 25px 10px;
+            }
+        }
+
+        .empty-state-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        @media (max-width: 480px) {
+            .empty-state-icon {
+                font-size: 2rem;
+                margin-bottom: 12px;
+            }
+        }
+
+        /* BOTÕES RESPONSIVOS */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-block;
+            margin-top: 12px;
+        }
+
+        @media (max-width: 480px) {
+            .btn {
+                padding: 8px 16px;
+                font-size: 0.9rem;
+                margin-top: 10px;
+            }
+        }
+
+        .btn-success {
+            background: #d32f2f;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #b71c1c;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        /* INFO DO USUÁRIO RESPONSIVA */
+        .user-info {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: white;
+            font-size: 0.8rem;
+            text-align: right;
+            max-width: 120px;
+        }
+
+        @media (max-width: 480px) {
+            .user-info {
+                font-size: 0.7rem;
+                max-width: 100px;
+            }
+        }
+
+        .user-name {
+            color: #ffccbc;
+            font-weight: bold;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+        }
+
+        .logout-btn {
+            background: rgba(211, 47, 47, 0.8);
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            margin-top: 4px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+        }
+
+        @media (max-width: 480px) {
+            .logout-btn {
+                padding: 3px 6px;
+                font-size: 0.65rem;
+            }
+        }
+
+        .logout-btn:hover {
+            background: rgba(183, 28, 28, 0.9);
+        }
+
+        /* CONTADOR DE CIDADES */
+        .contador-cidades {
+            font-size: 0.8rem;
+            color: #666;
+            text-align: center;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid #eee;
+        }
+
+        @media (max-width: 480px) {
+            .contador-cidades {
+                font-size: 0.75rem;
+                margin-top: 8px;
+                padding-top: 6px;
+            }
+        }
+
+        /* ESTILOS PARA TELAS MAIORES */
+        @media (min-width: 768px) {
+            html {
+                font-size: 17px;
+            }
+            
+            .container {
+                max-width: 600px;
+                padding: 20px;
+            }
+            
+            .header {
+                padding: 20px 15px;
+            }
+            
+            .header h1 {
+                font-size: 1.6rem;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+        }
+
+        /* ANIMAÇÃO DE LOADING */
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        .loading div:first-child {
+            animation: pulse 1.5s infinite;
+        }
+
+        /* MELHORIAS DE TOUCH */
+        button, select, input {
+            touch-action: manipulation;
+        }
+
+        select {
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            background-size: 16px;
+            padding-right: 35px;
+        }
+
+        @media (max-width: 480px) {
+            select {
+                background-size: 14px;
+                padding-right: 30px;
+                background-position: right 8px center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <button class="back-button" onclick="window.location.href='index.html'">←</button>
+        
+        <div class="user-info">
+            <div class="user-name" id="userName">Carregando...</div>
+            <button class="logout-btn" onclick="logout()">Sair</button>
+        </div>
+        
+        <h1>Minhas Entregas</h1>
+        <p>Visualize seu histórico de entregas</p>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-title">📊 Filtros e Resumo</div>
+            <div class="filtros">
+                <div class="form-group">
+                    <label for="filtroAno">Ano:</label>
+                    <select id="filtroAno">
+                        <option value="">Todos os anos</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="filtroMes">Mês:</label>
+                    <input type="month" id="filtroMes">
+                </div>
+            </div>
+            
+            <div class="resumo-total">
+                <div>Total do período:</div>
+                <div class="total-periodo" id="totalPeriodo">R$ 0,00</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📋 Histórico de Diárias</div>
+            <div id="loading" class="loading">
+                <div style="font-size: 40px; margin-bottom: 10px;">⏳</div>
+                Carregando suas entregas...
+            </div>
+            <div id="diariasList"></div>
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <div class="empty-state-icon">📭</div>
+                <h3>Nenhuma diária encontrada</h3>
+                <p>Comece registrando suas entregas diárias!</p>
+                <button class="btn btn-success" onclick="window.location.href='adicionar-entregas.html'">
+                    ➕ Adicionar Primeira Entrega
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav">
+        <button onclick="window.location.href='adicionar-entregas.html'">➕ Adicionar</button>
+        <button class="active" onclick="window.location.href='visualizar-entregas.html'">📊 Visualizar</button>
+        <button onclick="window.location.href='gerenciar-cidades.html'">🏙️ Cidades</button>
+    </div>
+
+    <script>
+        // ========== CONFIGURAÇÃO ==========
+        const firebaseConfig = {
+            apiKey: "AIzaSyCaFHUjJVcYZwWq7DjYACx46gPVTrKzmYE",
+            authDomain: "entregas-47706.firebaseapp.com",
+            projectId: "entregas-47706",
+            storageBucket: "entregas-47706.firebasestorage.app",
+            messagingSenderId: "548147987306",
+            appId: "1:548147987306:web:f04be873ee62418df15b13"
+        };
+
+        // ========== VARIÁVEIS GLOBAIS ==========
+        let db = null;
+        let auth = null;
+        let usuarioLogado = null;
+        let todasDiarias = [];
+
+        // ========== FUNÇÕES UTILITÁRIAS ==========
+        function logout() {
+            localStorage.removeItem('userEmail');
+            localStorage.removeItem('userName');
+            localStorage.removeItem('userId');
+            window.location.href = 'login.html';
+        }
+
+        function formatarData(dataString) {
+            try {
+                const data = new Date(dataString);
+                return data.toLocaleDateString('pt-BR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                });
+            } catch (e) {
+                return dataString || 'Data não informada';
+            }
+        }
+
+        // ========== INICIALIZAR FIREBASE ==========
+        function inicializarFirebase() {
+            console.log("🔄 Inicializando Firebase...");
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                    console.log("✅ Firebase inicializado");
+                }
+                
+                db = firebase.firestore();
+                auth = firebase.auth();
+                console.log("✅ Firestore e Auth configurados");
+                return true;
+            } catch (error) {
+                console.error("❌ Erro ao inicializar Firebase:", error);
+                return false;
+            }
+        }
+
+        // ========== CARREGAR DIÁRIAS ==========
+        async function carregarDiarias() {
+            console.log("📥 Iniciando carregamento de diárias...");
+            
+            if (!usuarioLogado) {
+                console.log("❌ Usuário não logado");
+                return;
+            }
+            
+            const loading = document.getElementById('loading');
+            const lista = document.getElementById('diariasList');
+            const emptyState = document.getElementById('emptyState');
+            
+            loading.style.display = 'block';
+            lista.innerHTML = '';
+            emptyState.style.display = 'none';
+            
+            try {
+                console.log("🔍 Buscando diárias para:", usuarioLogado.email);
+                
+                // Tenta buscar por email (campo mais comum)
+                let snapshot;
+                try {
+                    snapshot = await db.collection("diarias")
+                        .where("entregadorEmail", "==", usuarioLogado.email)
+                        .get();
+                    console.log("✅ Busca por email realizada");
+                } catch (error) {
+                    console.log("⚠️ Erro na busca por email:", error.message);
+                    
+                    // Fallback: busca todas e filtra localmente
+                    snapshot = await db.collection("diarias").get();
+                    console.log("✅ Buscando todas as diárias");
+                }
+                
+                todasDiarias = [];
+                
+                if (!snapshot.empty) {
+                    snapshot.forEach(doc => {
+                        const data = doc.data();
+                        // Verifica se a diária pertence ao usuário atual
+                        if (data.entregadorEmail === usuarioLogado.email || 
+                            data.entregadorUID === usuarioLogado.uid ||
+                            data.userId === usuarioLogado.uid) {
+                            
+                            todasDiarias.push({
+                                id: doc.id,
+                                ...data,
+                                // Garante que temos data válida
+                                data: data.data || '2000-01-01',
+                                total: parseFloat(data.total) || 0
+                            });
+                        }
+                    });
+                    
+                    console.log(`✅ ${todasDiarias.length} diárias encontradas`);
+                    
+                    // Ordena por data (mais recente primeiro)
+                    todasDiarias.sort((a, b) => new Date(b.data) - new Date(a.data));
+                    
+                } else {
+                    console.log("📭 Nenhuma diária encontrada no Firebase");
+                }
+                
+                // Tenta carregar do localStorage também
+                await carregarDoLocalStorage();
+                
+                if (todasDiarias.length === 0) {
+                    console.log("📭 Nenhuma diária encontrada em nenhuma fonte");
+                    loading.style.display = 'none';
+                    emptyState.style.display = 'block';
+                    return;
+                }
+                
+                console.log(`📊 Total de ${todasDiarias.length} diárias para processar`);
+                
+                // Preenche filtros
+                preencherFiltros();
+                
+                // Renderiza diárias
+                renderizarDiarias();
+                
+                loading.style.display = 'none';
+                
+            } catch (error) {
+                console.error("❌ Erro ao carregar diárias:", error);
+                loading.style.display = 'none';
+                
+                // Tenta carregar do localStorage
+                await carregarDoLocalStorage();
+            }
+        }
+
+        async function carregarDoLocalStorage() {
+            console.log("📱 Tentando carregar do localStorage...");
+            const userId = usuarioLogado?.uid || localStorage.getItem('userId');
+            
+            if (userId) {
+                const userDiariasKey = `diarias_${userId}`;
+                const diariasLocal = JSON.parse(localStorage.getItem(userDiariasKey)) || [];
+                
+                if (diariasLocal.length > 0) {
+                    console.log(`📱 ${diariasLocal.length} diárias no localStorage`);
+                    
+                    // Adiciona diárias locais (evitando duplicatas)
+                    const idsExistentes = new Set(todasDiarias.map(d => d.id));
+                    
+                    diariasLocal.forEach(diaria => {
+                        if (!idsExistentes.has(diaria.id)) {
+                            // Garante formato correto
+                            todasDiarias.push({
+                                ...diaria,
+                                data: diaria.data || '2000-01-01',
+                                total: parseFloat(diaria.total) || 0
+                            });
+                        }
+                    });
+                    
+                    // Reordena
+                    todasDiarias.sort((a, b) => new Date(b.data) - new Date(a.data));
+                    
+                    // Se tinha diárias, renderiza
+                    if (todasDiarias.length > 0) {
+                        preencherFiltros();
+                        renderizarDiarias();
+                        document.getElementById('loading').style.display = 'none';
+                    }
+                }
+            }
+        }
+
+        function preencherFiltros() {
+            console.log("🎛️ Preenchendo filtros...");
+            const filtroAno = document.getElementById('filtroAno');
+            const filtroMes = document.getElementById('filtroMes');
+            
+            // Limpa opções existentes
+            filtroAno.innerHTML = '<option value="">Todos os anos</option>';
+            
+            if (todasDiarias.length === 0) {
+                console.log("📭 Nenhuma diária para preencher filtros");
+                return;
+            }
+            
+            // Extrai anos únicos das diárias
+            const anos = new Set();
+            todasDiarias.forEach(diaria => {
+                if (diaria.data && diaria.data.length >= 4) {
+                    const ano = diaria.data.substring(0, 4);
+                    if (ano && ano.length === 4) {
+                        anos.add(ano);
+                    }
+                }
+            });
+            
+            console.log(`📅 Anos encontrados: ${Array.from(anos).join(', ')}`);
+            
+            // Ordena anos (mais recente primeiro)
+            const anosOrdenados = Array.from(anos).sort((a, b) => b - a);
+            
+            // Preenche opções de ano
+            anosOrdenados.forEach(ano => {
+                const option = document.createElement('option');
+                option.value = ano;
+                option.textContent = ano;
+                filtroAno.appendChild(option);
+            });
+            
+            // Define valores padrão
+            const anoAtual = new Date().getFullYear().toString();
+            if (anosOrdenados.includes(anoAtual)) {
+                filtroAno.value = anoAtual;
+            } else if (anosOrdenados.length > 0) {
+                filtroAno.value = anosOrdenados[0]; // Primeiro ano (mais recente)
+            }
+            
+            // Define mês atual como padrão
+            const hoje = new Date();
+            const mesAtual = hoje.getFullYear() + '-' + 
+                            String(hoje.getMonth() + 1).padStart(2, '0');
+            filtroMes.value = mesAtual;
+            
+            console.log(`✅ Filtros configurados - Ano: ${filtroAno.value}, Mês: ${filtroMes.value}`);
+            
+            // Adiciona event listeners
+            filtroAno.addEventListener('change', function() {
+                console.log("🔀 Filtro de ano alterado:", this.value);
+                renderizarDiarias();
+            });
+            
+            filtroMes.addEventListener('change', function() {
+                console.log("🔀 Filtro de mês alterado:", this.value);
+                renderizarDiarias();
+            });
+        }
+
+        function renderizarDiarias() {
+            console.log("🎨 Renderizando diárias...");
+            const lista = document.getElementById('diariasList');
+            const emptyState = document.getElementById('emptyState');
+            const totalPeriodo = document.getElementById('totalPeriodo');
+            
+            lista.innerHTML = '';
+            
+            if (todasDiarias.length === 0) {
+                console.log("📭 Nenhuma diária para renderizar");
+                emptyState.style.display = 'block';
+                totalPeriodo.textContent = 'R$ 0,00';
+                return;
+            }
+            
+            // Obtém valores dos filtros
+            const filtroAno = document.getElementById('filtroAno').value;
+            const filtroMes = document.getElementById('filtroMes').value;
+            
+            console.log(`🔍 Aplicando filtros - Ano: ${filtroAno}, Mês: ${filtroMes}`);
+            
+            // Filtra diárias
+            let diariasFiltradas = todasDiarias;
+            let total = 0;
+            
+            if (filtroAno) {
+                diariasFiltradas = diariasFiltradas.filter(d => 
+                    d.data && d.data.startsWith(filtroAno)
+                );
+                console.log(`📊 Após filtro de ano: ${diariasFiltradas.length} diárias`);
+            }
+            
+            if (filtroMes) {
+                diariasFiltradas = diariasFiltradas.filter(d => 
+                    d.data && d.data.startsWith(filtroMes)
+                );
+                console.log(`📊 Após filtro de mês: ${diariasFiltradas.length} diárias`);
+            }
+            
+            // Calcula total do período
+            total = diariasFiltradas.reduce((sum, diaria) => {
+                return sum + (parseFloat(diaria.total) || 0);
+            }, 0);
+            
+            totalPeriodo.textContent = `R$ ${total.toFixed(2)}`;
+            console.log(`💰 Total do período: R$ ${total.toFixed(2)}`);
+            
+            // Verifica se há resultados após filtrar
+            if (diariasFiltradas.length === 0) {
+                console.log("📭 Nenhuma diária após filtros");
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            
+            // Renderiza cada diária
+            diariasFiltradas.forEach((diaria, index) => {
+                const diariaDiv = document.createElement('div');
+                diariaDiv.className = 'diaria-item';
+                
+                // Gera HTML das entregas
+                let entregasHTML = '';
+                if (diaria.entregas && Array.isArray(diaria.entregas)) {
+                    entregasHTML = diaria.entregas.map(entrega => `
+                        <div class="entrega-item">
+                            <div class="entrega-cidade">${entrega.cidade || 'Cidade não informada'}</div>
+                            <div class="entrega-detalhes">${entrega.quantidade || 0} x R$ ${(parseFloat(entrega.valorUnitario) || 0).toFixed(2)}</div>
+                            <div class="entrega-valor">R$ ${(parseFloat(entrega.total) || 0).toFixed(2)}</div>
+                        </div>
+                    `).join('');
+                }
+                
+                diariaDiv.innerHTML = `
+                    <div class="diaria-header">
+                        <div class="diaria-data">${formatarData(diaria.data)}</div>
+                        <div class="diaria-total">R$ ${(parseFloat(diaria.total) || 0).toFixed(2)}</div>
+                    </div>
+                    ${entregasHTML}
+                    <div class="contador-cidades">
+                        ${diaria.entregas ? diaria.entregas.length : 0} cidade(s)
+                    </div>
+                `;
+                
+                lista.appendChild(diariaDiv);
+            });
+            
+            console.log(`✅ ${diariasFiltradas.length} diárias renderizadas`);
+        }
+
+        // ========== INICIALIZAÇÃO ==========
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("🚀 DOM carregado, inicializando...");
+            
+            // Inicializa Firebase
+            const firebaseOk = inicializarFirebase();
+            
+            if (!firebaseOk) {
+                console.error("❌ Falha ao inicializar Firebase");
+                document.getElementById('userName').textContent = 'Erro no Firebase';
+                return;
+            }
+            
+            // Configura listener de autenticação
+            auth.onAuthStateChanged(function(user) {
+                if (user) {
+                    console.log("✅ Usuário autenticado:", user.email);
+                    usuarioLogado = user;
+                    
+                    // Atualiza interface
+                    document.getElementById('userName').textContent = 
+                        user.displayName || user.email.split('@')[0];
+                    
+                    // Salva dados no localStorage
+                    localStorage.setItem('userEmail', user.email);
+                    localStorage.setItem('userName', user.displayName || user.email.split('@')[0]);
+                    localStorage.setItem('userId', user.uid);
+                    
+                    // Carrega diárias
+                    carregarDiarias();
+                } else {
+                    console.log("❌ Usuário não autenticado, redirecionando...");
+                    setTimeout(function() {
+                        window.location.href = 'login.html';
+                    }, 1000);
+                }
+            });
+        });
+
+        // ========== TORNA FUNÇÕES GLOBAIS ==========
+        window.logout = logout;
+        window.carregarDiarias = carregarDiarias;
+    </script>
+</body>
+</html>

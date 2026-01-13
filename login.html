@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Portal Entregas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #4a6572 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .login-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 400px;
+            overflow: hidden;
+            border: 2px solid #d32f2f;
+        }
+        
+        .login-header {
+            background: linear-gradient(135deg, #424242 0%, #212121 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+            border-bottom: 3px solid #d32f2f;
+        }
+        
+        .login-header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .login-header h1::before {
+            content: "🚚 ";
+        }
+        
+        .login-header p {
+            opacity: 0.8;
+        }
+        
+        .login-form {
+            padding: 30px;
+        }
+        
+        .form-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            background: none;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #666;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab-btn.active {
+            color: #d32f2f;
+            border-bottom: 3px solid #d32f2f;
+        }
+        
+        .form-content {
+            display: none;
+        }
+        
+        .form-content.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        
+        input:focus {
+            border-color: #d32f2f;
+            outline: none;
+        }
+        
+        .btn {
+            padding: 15px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .btn-primary {
+            background: #d32f2f;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #b71c1c;
+        }
+        
+        .error-message {
+            color: #d32f2f;
+            background: #ffebee;
+            border: 1px solid #ffcdd2;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        
+        .success-message {
+            color: #388e3c;
+            background: #e8f5e9;
+            border: 1px solid #c8e6c9;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 10px;
+            color: #d32f2f;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-header">
+            <h1>Portal Entregas</h1>
+            <p>Faça login para acessar o sistema</p>
+        </div>
+        
+        <div class="login-form">
+            <div class="form-tabs">
+                <button class="tab-btn active" onclick="showTab('login')">Login</button>
+                <button class="tab-btn" onclick="showTab('register')">Registrar</button>
+            </div>
+            
+            <!-- Formulário de Login -->
+            <div id="loginForm" class="form-content active">
+                <div class="error-message" id="loginError"></div>
+                <div class="success-message" id="loginSuccess"></div>
+                
+                <div class="form-group">
+                    <label>Email:</label>
+                    <input type="email" id="loginEmail" placeholder="seu@email.com">
+                </div>
+                
+                <div class="form-group">
+                    <label>Senha:</label>
+                    <input type="password" id="loginPassword" placeholder="Sua senha">
+                </div>
+                
+                <button class="btn btn-primary" onclick="loginUser()">Entrar</button>
+            </div>
+            
+            <!-- Formulário de Registro -->
+            <div id="registerForm" class="form-content">
+                <div class="error-message" id="registerError"></div>
+                <div class="success-message" id="registerSuccess"></div>
+                
+                <div class="form-group">
+                    <label>Nome:</label>
+                    <input type="text" id="registerName" placeholder="Seu nome completo">
+                </div>
+                
+                <div class="form-group">
+                    <label>Email:</label>
+                    <input type="email" id="registerEmail" placeholder="seu@email.com">
+                </div>
+                
+                <div class="form-group">
+                    <label>Senha:</label>
+                    <input type="password" id="registerPassword" placeholder="Mínimo 6 caracteres">
+                </div>
+                
+                <div class="form-group">
+                    <label>Confirmar Senha:</label>
+                    <input type="password" id="registerConfirmPassword" placeholder="Digite novamente">
+                </div>
+                
+                <button class="btn btn-primary" onclick="registerUser()">Criar Conta</button>
+            </div>
+            
+            <div class="loading" id="loading">
+                Processando...
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { login, register, isAuthenticated } from './firebase-config.js';
+        
+        // Verifica se já está logado
+        if (isAuthenticated()) {
+            console.log("Usuário já autenticado, redirecionando...");
+            window.location.href = 'index.html';
+        }
+        
+        // Elementos DOM
+        const loading = document.getElementById('loading');
+        
+        // Função para mostrar aba
+        function showTab(tabName) {
+            // Atualiza botões
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Atualiza forms
+            document.querySelectorAll('.form-content').forEach(form => {
+                form.classList.remove('active');
+            });
+            document.getElementById(tabName + 'Form').classList.add('active');
+            
+            // Limpa mensagens
+            clearMessages();
+        }
+        
+        // Limpa mensagens
+        function clearMessages() {
+            document.querySelectorAll('.error-message, .success-message').forEach(msg => {
+                msg.style.display = 'none';
+            });
+        }
+        
+        // Mostra mensagem
+        function showMessage(elementId, message, isError = true) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.style.display = 'block';
+            element.className = isError ? 'error-message' : 'success-message';
+        }
+        
+        // Login
+        async function loginUser() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!email || !password) {
+                showMessage('loginError', 'Preencha todos os campos');
+                return;
+            }
+            
+            loading.style.display = 'block';
+            
+            const result = await login(email, password);
+            
+            loading.style.display = 'none';
+            
+            if (result.success) {
+                showMessage('loginSuccess', 'Login realizado! Redirecionando...', false);
+                // Aguarda 1 segundo antes de redirecionar
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 1000);
+            } else {
+                let errorMsg = result.error;
+                if (result.error.includes('invalid-credential')) {
+                    errorMsg = 'Email ou senha incorretos';
+                }
+                showMessage('loginError', errorMsg);
+            }
+        }
+        
+        // Registro
+        async function registerUser() {
+            const name = document.getElementById('registerName').value.trim();
+            const email = document.getElementById('registerEmail').value.trim();
+            const password = document.getElementById('registerPassword').value;
+            const confirmPassword = document.getElementById('registerConfirmPassword').value;
+            
+            if (!name || !email || !password || !confirmPassword) {
+                showMessage('registerError', 'Preencha todos os campos');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showMessage('registerError', 'A senha deve ter no mínimo 6 caracteres');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                showMessage('registerError', 'As senhas não coincidem');
+                return;
+            }
+            
+            loading.style.display = 'block';
+            
+            const result = await register(email, password, name);
+            
+            loading.style.display = 'none';
+            
+            if (result.success) {
+                showMessage('registerSuccess', 'Conta criada! Redirecionando...', false);
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 1500);
+            } else {
+                let errorMsg = result.error;
+                if (result.error.includes('email-already-in-use')) {
+                    errorMsg = 'Este email já está em uso';
+                }
+                showMessage('registerError', errorMsg);
+            }
+        }
+        
+        // Torna funções globais
+        window.showTab = showTab;
+        window.loginUser = loginUser;
+        window.registerUser = registerUser;
+    </script>
+</body>
+</html>

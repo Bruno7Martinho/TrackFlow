@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Entregas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #4a6572 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .portal-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 400px;
+            overflow: hidden;
+            border: 2px solid #d32f2f;
+        }
+        
+        .portal-header {
+            background: linear-gradient(135deg, #424242 0%, #212121 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+            border-bottom: 3px solid #d32f2f;
+            position: relative;
+        }
+        
+        .user-info {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            text-align: right;
+        }
+        
+        .user-name {
+            font-size: 14px;
+            color: #ffccbc;
+        }
+        
+        .logout-btn {
+            background: #d32f2f;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+        
+        .logout-btn:hover {
+            background: #b71c1c;
+        }
+        
+        .portal-header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .portal-header h1::before {
+            content: "🚚 ";
+        }
+        
+        .portal-header p {
+            opacity: 0.8;
+            margin-top: 10px;
+        }
+        
+        .portal-menu {
+            padding: 30px;
+        }
+        
+        .menu-button {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background: #d32f2f;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .menu-button:hover {
+            background: #b71c1c;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 10px rgba(211, 47, 47, 0.3);
+        }
+        
+        .menu-button.secondary {
+            background: #616161;
+        }
+        
+        .menu-button.secondary:hover {
+            background: #424242;
+        }
+        
+        .button-icon {
+            margin-right: 10px;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 15px;
+            background: #37474f;
+            color: #cfd8dc;
+            font-size: 12px;
+            border-top: 2px solid #d32f2f;
+        }
+    </style>
+</head>
+<body>
+    <div class="portal-container">
+        <div class="portal-header">
+            <div class="user-info">
+                <div class="user-name" id="userName">Usuário</div>
+                <button class="logout-btn" onclick="logoutUser()">Sair</button>
+            </div>
+            
+            <h1>Portal Entregas</h1>
+            <p>Gerencie suas entregas com eficiência</p>
+        </div>
+        
+        <div class="portal-menu">
+            <button class="menu-button" onclick="window.location.href='adicionar-entregas.html'">
+                <span class="button-icon">📝</span> Adicionar Entregas
+            </button>
+            
+            <button class="menu-button" onclick="window.location.href='visualizar-entregas.html'">
+                <span class="button-icon">📊</span> Visualizar Minhas Entregas
+            </button>
+            
+            <button class="menu-button secondary" onclick="window.location.href='gerenciar-cidades.html'">
+                <span class="button-icon">🏙️</span> Gerenciar Cidades
+            </button>
+        </div>
+        
+        <div class="footer">
+            Gerenciador de Entregas - Desenvolvido por Bruno Martinho
+        </div>
+    </div>
+
+    <script type="module">
+        import { getUserInfo, logout, isAuthenticated } from './firebase-config.js';
+        
+        // Verifica autenticação
+        if (!isAuthenticated()) {
+            console.log("Usuário não autenticado, redirecionando para login...");
+            window.location.href = 'login.html';
+        }
+        
+        // Atualiza informações do usuário
+        function updateUserInfo() {
+            const userInfo = getUserInfo();
+            if (userInfo) {
+                document.getElementById('userName').textContent = userInfo.name;
+                console.log("Usuário autenticado:", userInfo.email);
+            }
+        }
+        
+        // Logout
+        async function logoutUser() {
+            const result = await logout();
+            if (result.success) {
+                window.location.href = 'login.html';
+            }
+        }
+        
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            updateUserInfo();
+        });
+        
+        // Torna função global
+        window.logoutUser = logoutUser;
+    </script>
+</body>
+</html>

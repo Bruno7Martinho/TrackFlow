@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Cidades</title>
+    
+    <!-- SCRIPTS DO FIREBASE -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #f5f5f5;
+            color: #333;
+            padding-bottom: 70px;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #424242 0%, #212121 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border-bottom: 3px solid #d32f2f;
+        }
+
+        .back-button {
+            position: absolute;
+            left: 20px;
+            top: 20px;
+            background: #d32f2f;
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.3s;
+        }
+
+        .back-button:hover {
+            background: #b71c1c;
+            transform: scale(1.1);
+        }
+
+        .container {
+            padding: 20px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border-left: 4px solid #d32f2f;
+        }
+
+        .card-title {
+            color: #d32f2f;
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            background: #f9f9f9;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            border-color: #d32f2f;
+            outline: none;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.1);
+        }
+
+        .btn {
+            padding: 15px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary {
+            background: #424242;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #616161;
+        }
+
+        .btn-success {
+            background: #d32f2f;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #b71c1c;
+        }
+
+        .cidades-list {
+            margin-top: 20px;
+        }
+
+        .cidade-item {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #78909c;
+            position: relative;
+            border: 1px solid #eee;
+            transition: all 0.3s;
+        }
+
+        .cidade-item:hover {
+            border-color: #d32f2f;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .cidade-info {
+            flex-grow: 1;
+        }
+
+        .cidade-nome {
+            font-weight: 600;
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .cidade-valor {
+            color: #d32f2f;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .cidade-actions {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .edit-btn {
+            background: #2196F3;
+            color: white;
+        }
+
+        .edit-btn:hover {
+            background: #1976D2;
+            transform: scale(1.1);
+        }
+
+        .delete-btn {
+            background: #d32f2f;
+            color: white;
+        }
+
+        .delete-btn:hover {
+            background: #b71c1c;
+            transform: scale(1.1);
+        }
+
+        .nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            display: flex;
+            background: #424242;
+            box-shadow: 0 -4px 12px rgba(0,0,0,0.2);
+            border-top: 2px solid #d32f2f;
+        }
+
+        .nav button {
+            flex: 1;
+            padding: 15px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .nav button:hover {
+            background: rgba(211, 47, 47, 0.2);
+        }
+
+        .nav button.active {
+            background: #d32f2f;
+            color: white;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+            background: #f9f9f9;
+            border-radius: 8px;
+            border: 2px dashed #ddd;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .user-info {
+            position: absolute;
+            right: 20px;
+            top: 20px;
+            color: white;
+            font-size: 14px;
+            text-align: right;
+        }
+
+        .user-email {
+            color: #ffccbc;
+            font-weight: bold;
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #c62828;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <button class="back-button" onclick="window.location.href='index.html'">←</button>
+        
+        <div class="user-info">
+            <div id="userEmail">Carregando...</div>
+            <button onclick="logout()" style="background: none; border: 1px solid white; color: white; padding: 3px 10px; border-radius: 3px; margin-top: 5px; font-size: 12px; cursor: pointer;">
+                Sair
+            </button>
+        </div>
+        
+        <h1>Gerenciar Cidades</h1>
+        <p>Adicione e edite valores das cidades</p>
+    </div>
+
+    <div class="container">
+        <div id="firebaseStatus" class="error-message" style="display: none;">
+            <!-- Mensagens de status do Firebase aparecerão aqui -->
+        </div>
+        
+        <div class="card">
+            <div class="card-title">🏙️ Adicionar/Editar Cidade</div>
+            <div class="form-group">
+                <label>Nome da Cidade:</label>
+                <input type="text" id="nomeCidade" placeholder="Ex: Sapucaia do Sul">
+            </div>
+            <div class="form-group">
+                <label>Valor por Entrega (R$):</label>
+                <input type="number" id="valorCidade" step="0.01" min="0" placeholder="Ex: 5.00">
+            </div>
+            <button class="btn btn-success" id="btnSalvar">
+                Adicionar Cidade
+            </button>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📋 Cidades Cadastradas</div>
+            <div id="loadingCidades" class="loading">
+                Carregando cidades...
+            </div>
+            <div id="cidadesList" class="cidades-list">
+                <!-- Cidades serão carregadas aqui -->
+            </div>
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <div class="empty-state-icon">🏙️</div>
+                <h3>Nenhuma cidade cadastrada</h3>
+                <p>Adicione sua primeira cidade para começar</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav">
+        <button onclick="window.location.href='adicionar-entregas.html'">➕ Adicionar</button>
+        <button onclick="window.location.href='visualizar-entregas.html'">📊 Visualizar</button>
+        <button class="active" onclick="window.location.href='gerenciar-cidades.html'">🏙️ Cidades</button>
+    </div>
+
+    <script>
+        // ========== CONFIGURAÇÃO ==========
+        const firebaseConfig = {
+            apiKey: "AIzaSyCaFHUjJVcYZwWq7DjYACx46gPVTrKzmYE",
+            authDomain: "entregas-47706.firebaseapp.com",
+            projectId: "entregas-47706",
+            storageBucket: "entregas-47706.firebasestorage.app",
+            messagingSenderId: "548147987306",
+            appId: "1:548147987306:web:f04be873ee62418df15b13"
+        };
+
+        // Variáveis globais
+        let auth = null;
+        let db = null;
+        let cidades = [];
+        let editandoIndex = null;
+        let usuarioAutenticado = false;
+
+        // ========== INICIALIZAR FIREBASE ==========
+        function inicializarFirebase() {
+            try {
+                if (typeof firebase !== 'undefined') {
+                    // Inicializar Firebase
+                    if (!firebase.apps.length) {
+                        firebase.initializeApp(firebaseConfig);
+                        console.log("✅ Firebase inicializado com sucesso!");
+                    }
+                    
+                    // Obter referências
+                    auth = firebase.auth();
+                    db = firebase.firestore();
+                    
+                    console.log("✅ Firebase Auth e Firestore configurados");
+                    return true;
+                } else {
+                    console.error("❌ Firebase não está disponível!");
+                    mostrarStatusFirebase("Firebase não carregado. Verifique sua conexão.", "error");
+                    return false;
+                }
+            } catch (error) {
+                console.error("❌ Erro ao inicializar Firebase:", error);
+                mostrarStatusFirebase("Erro ao inicializar Firebase", "error");
+                return false;
+            }
+        }
+
+        // ========== FUNÇÕES UTILITÁRIAS ==========
+        function mostrarStatusFirebase(mensagem, tipo = 'info') {
+            const statusDiv = document.getElementById('firebaseStatus');
+            if (!statusDiv) return;
+            
+            const cores = {
+                success: '#388e3c',
+                error: '#d32f2f',
+                info: '#1976d2',
+                warning: '#f57c00'
+            };
+            
+            statusDiv.innerHTML = `<strong>Status Firebase:</strong> ${mensagem}`;
+            statusDiv.style.backgroundColor = tipo === 'success' ? '#e8f5e8' : 
+                                            tipo === 'error' ? '#ffebee' :
+                                            tipo === 'warning' ? '#fff3e0' : '#e3f2fd';
+            statusDiv.style.color = tipo === 'success' ? '#1b5e20' : 
+                                   tipo === 'error' ? '#c62828' :
+                                   tipo === 'warning' ? '#e65100' : '#0d47a1';
+            statusDiv.style.borderLeftColor = cores[tipo] || '#1976d2';
+            statusDiv.style.display = 'block';
+            
+            if (tipo === 'success') {
+                setTimeout(() => statusDiv.style.display = 'none', 3000);
+            }
+        }
+
+        function mostrarNotificacao(mensagem, tipo = 'info') {
+            const cores = {
+                success: '#388e3c',
+                error: '#d32f2f',
+                info: '#1976d2',
+                warning: '#f57c00'
+            };
+            
+            const notificacao = document.createElement('div');
+            notificacao.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px 25px;
+                border-radius: 6px;
+                color: white;
+                font-weight: bold;
+                z-index: 1000;
+                animation: slideIn 0.3s ease;
+                max-width: 300px;
+                background: ${cores[tipo] || '#1976d2'};
+                box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            `;
+            notificacao.textContent = mensagem;
+            document.body.appendChild(notificacao);
+            
+            setTimeout(() => notificacao.remove(), 3000);
+        }
+
+        async function logout() {
+            try {
+                if (auth) {
+                    await auth.signOut();
+                    console.log("✅ Logout realizado");
+                }
+            } catch (error) {
+                console.error("❌ Erro ao fazer logout:", error);
+            }
+            
+            localStorage.removeItem('userEmail');
+            localStorage.removeItem('userName');
+            window.location.href = 'login.html';
+        }
+
+        // ========== VERIFICAR AUTENTICAÇÃO ==========
+        async function verificarAutenticacao() {
+            return new Promise((resolve) => {
+                if (!auth) {
+                    console.error("❌ Auth não inicializado");
+                    resolve(false);
+                    return;
+                }
+                
+                auth.onAuthStateChanged((user) => {
+                    if (user) {
+                        console.log("✅ Usuário autenticado:", user.email);
+                        usuarioAutenticado = true;
+                        
+                        document.getElementById('userEmail').textContent = user.email;
+                        localStorage.setItem('userEmail', user.email);
+                        
+                        mostrarNotificacao(`Bem-vindo, ${user.email.split('@')[0]}!`, "success");
+                        resolve(true);
+                    } else {
+                        console.log("❌ Nenhum usuário autenticado");
+                        usuarioAutenticado = false;
+                        resolve(false);
+                    }
+                }, (error) => {
+                    console.error("❌ Erro na verificação de autenticação:", error);
+                    resolve(false);
+                });
+            });
+        }
+
+        // ========== FUNÇÃO PARA CRIAR COLEÇÃO ==========
+        async function criarColecaoCidadesSeNecessario() {
+            try {
+                if (!db) {
+                    console.error("Firestore não disponível");
+                    return false;
+                }
+                
+                // Tenta listar documentos para ver se a coleção existe
+                const snapshot = await db.collection("cidades").limit(1).get();
+                
+                if (snapshot.empty) {
+                    console.log("📝 Coleção 'cidades' vazia, criando cidades padrão...");
+                    
+                    const cidadesPadrao = [
+                        { nome: 'Sapucaia do Sul', valor: 5.00 },
+                        { nome: 'São Leopoldo', valor: 6.00 },
+                        { nome: 'Novo Hamburgo', valor: 7.00 }
+                    ];
+                    
+                    // Cria as cidades padrão
+                    const promises = cidadesPadrao.map(cidade => 
+                        db.collection("cidades").add(cidade)
+                    );
+                    
+                    await Promise.all(promises);
+                    console.log("✅ Coleção 'cidades' criada com sucesso!");
+                    mostrarStatusFirebase("Coleção 'cidades' criada automaticamente", "success");
+                    return true;
+                }
+                
+                console.log("✅ Coleção 'cidades' já existe");
+                return true;
+                
+            } catch (error) {
+                console.error("❌ Erro ao verificar/criar coleção:", error);
+                
+                // Verifica se é erro de permissão
+                if (error.code === 'permission-denied') {
+                    console.error("🔒 Permissão negada! Verifique as regras do Firestore");
+                    mostrarStatusFirebase("PERMISSÃO NEGADA: Verifique as regras do Firestore no console do Firebase", "error");
+                    
+                    // Mostra instruções detalhadas
+                    setTimeout(() => {
+                        alert("PERMISSÃO NEGADA NO FIREBASE\n\n" +
+                              "Para corrigir:\n" +
+                              "1. Acesse https://console.firebase.google.com\n" +
+                              "2. Vá em Firestore Database → Rules\n" +
+                              "3. Substitua as regras por:\n\n" +
+                              "rules_version = '2';\n" +
+                              "service cloud.firestore {\n" +
+                              "  match /databases/{database}/documents {\n" +
+                              "    match /{document=**} {\n" +
+                              "      allow read, write: if request.auth != null;\n" +
+                              "    }\n" +
+                              "  }\n" +
+                              "}\n\n" +
+                              "4. Clique em PUBLISH");
+                    }, 1000);
+                }
+                
+                return false;
+            }
+        }
+
+        // ========== FUNÇÕES DE CIDADE ==========
+        async function carregarCidades() {
+            if (!usuarioAutenticado) {
+                mostrarNotificacao("Usuário não autenticado", "error");
+                return;
+            }
+            
+            const loading = document.getElementById('loadingCidades');
+            const emptyState = document.getElementById('emptyState');
+            const lista = document.getElementById('cidadesList');
+            
+            loading.style.display = 'block';
+            emptyState.style.display = 'none';
+            lista.innerHTML = '';
+            
+            try {
+                // Limpa array de cidades
+                cidades = [];
+                
+                // Tenta criar coleção se necessário
+                await criarColecaoCidadesSeNecessario();
+                
+                // Carrega cidades do Firebase
+                console.log("📥 Carregando cidades do Firebase...");
+                
+                const snapshot = await db.collection("cidades")
+                    .orderBy("nome")
+                    .get();
+                
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    cidades.push({
+                        id: doc.id,
+                        nome: data.nome || "",
+                        valor: parseFloat(data.valor) || 0
+                    });
+                });
+                
+                console.log(`✅ ${cidades.length} cidades carregadas do Firebase`);
+                mostrarStatusFirebase(`Carregadas ${cidades.length} cidades`, "success");
+                
+            } catch (error) {
+                console.error("❌ Erro ao carregar cidades:", error);
+                
+                // Fallback para cidades locais
+                cidades = [
+                    { id: 'local_1', nome: 'Sapucaia do Sul', valor: 5.00 },
+                    { id: 'local_2', nome: 'São Leopoldo', valor: 6.00 },
+                    { id: 'local_3', nome: 'Novo Hamburgo', valor: 7.00 }
+                ];
+                
+                mostrarStatusFirebase("⚠️ Usando cidades locais (modo offline)", "warning");
+                mostrarNotificacao("Usando dados locais", "warning");
+            }
+            
+            // Esconde loading e renderiza
+            loading.style.display = 'none';
+            renderizarCidades();
+        }
+
+        function renderizarCidades() {
+            const lista = document.getElementById('cidadesList');
+            const emptyState = document.getElementById('emptyState');
+            
+            lista.innerHTML = '';
+            
+            if (cidades.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            
+            cidades.forEach((cidade, index) => {
+                const item = document.createElement('div');
+                item.className = 'cidade-item';
+                item.innerHTML = `
+                    <div class="cidade-info">
+                        <div class="cidade-nome">${cidade.nome}</div>
+                        <div class="cidade-valor">R$ ${cidade.valor.toFixed(2)} por entrega</div>
+                    </div>
+                    <div class="cidade-actions">
+                        <button class="action-btn edit-btn" data-index="${index}">✏️</button>
+                        <button class="action-btn delete-btn" data-index="${index}">🗑️</button>
+                    </div>
+                `;
+                
+                lista.appendChild(item);
+            });
+            
+            // Adiciona event listeners aos botões
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const index = parseInt(btn.dataset.index);
+                    editarCidade(index);
+                });
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const index = parseInt(btn.dataset.index);
+                    excluirCidade(index);
+                });
+            });
+        }
+
+        async function salvarCidade() {
+            if (!usuarioAutenticado) {
+                mostrarNotificacao("Usuário não autenticado", "error");
+                return;
+            }
+            
+            const nome = document.getElementById('nomeCidade').value.trim();
+            const valor = parseFloat(document.getElementById('valorCidade').value);
+            
+            if (!nome || isNaN(valor) || valor <= 0) {
+                mostrarNotificacao('Preencha todos os campos corretamente!', 'error');
+                return;
+            }
+            
+            const cidadeData = { nome, valor };
+            
+            try {
+                if (editandoIndex !== null) {
+                    // Atualizar cidade existente
+                    await atualizarCidade(cidadeData);
+                } else {
+                    // Adicionar nova cidade
+                    await adicionarCidade(cidadeData);
+                }
+            } catch (error) {
+                console.error("❌ Erro ao salvar cidade:", error);
+                mostrarNotificacao("Erro ao salvar cidade", "error");
+            }
+        }
+
+        async function adicionarCidade(cidadeData) {
+            try {
+                if (db) {
+                    // Salva no Firebase
+                    const docRef = await db.collection("cidades").add(cidadeData);
+                    
+                    // Adiciona localmente
+                    cidades.push({
+                        id: docRef.id,
+                        ...cidadeData
+                    });
+                    
+                    mostrarNotificacao('✅ Cidade adicionada com sucesso!', 'success');
+                    console.log("✅ Cidade salva no Firebase com ID:", docRef.id);
+                } else {
+                    throw new Error("Firestore não disponível");
+                }
+                
+                limparFormulario();
+                renderizarCidades();
+                
+            } catch (error) {
+                console.error("❌ Erro ao adicionar cidade:", error);
+                
+                // Fallback local
+                cidades.push({
+                    id: 'local_' + Date.now(),
+                    ...cidadeData
+                });
+                
+                mostrarNotificacao('⚠️ Cidade salva localmente', 'warning');
+                limparFormulario();
+                renderizarCidades();
+            }
+        }
+
+        async function atualizarCidade(cidadeData) {
+            try {
+                const cidadeId = cidades[editandoIndex].id;
+                
+                // Verifica se é uma cidade do Firebase (não começa com 'local')
+                if (db && !cidadeId.startsWith('local')) {
+                    
+                    // Atualiza no Firebase
+                    await db.collection("cidades").doc(cidadeId).update(cidadeData);
+                    
+                    // Atualiza localmente
+                    cidades[editandoIndex] = {
+                        ...cidades[editandoIndex],
+                        ...cidadeData
+                    };
+                    
+                    mostrarNotificacao('✅ Cidade atualizada com sucesso!', 'success');
+                    console.log("✅ Cidade atualizada no Firebase");
+                } else {
+                    // Atualiza localmente
+                    cidades[editandoIndex] = {
+                        ...cidades[editandoIndex],
+                        ...cidadeData
+                    };
+                    
+                    mostrarNotificacao('⚠️ Cidade atualizada localmente', 'warning');
+                }
+                
+                limparFormulario();
+                renderizarCidades();
+                
+            } catch (error) {
+                console.error("❌ Erro ao atualizar cidade:", error);
+                
+                // Fallback local
+                cidades[editandoIndex] = {
+                    ...cidades[editandoIndex],
+                    ...cidadeData
+                };
+                
+                mostrarNotificacao('⚠️ Cidade atualizada localmente', 'warning');
+                limparFormulario();
+                renderizarCidades();
+            }
+        }
+
+        function editarCidade(index) {
+            const cidade = cidades[index];
+            if (!cidade) return;
+            
+            // Preenche formulário
+            document.getElementById('nomeCidade').value = cidade.nome;
+            document.getElementById('valorCidade').value = cidade.valor;
+            
+            // Atualiza estado
+            editandoIndex = index;
+            
+            // Atualiza botão
+            document.getElementById('btnSalvar').textContent = 'Salvar Edição';
+            
+            // Rola para o topo
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            mostrarNotificacao(`Editando: ${cidade.nome}`, 'info');
+        }
+
+        async function excluirCidade(index) {
+            const cidade = cidades[index];
+            if (!cidade) return;
+            
+            if (!confirm(`Tem certeza que deseja excluir "${cidade.nome}"?`)) {
+                return;
+            }
+            
+            try {
+                // Verifica se é uma cidade do Firebase
+                if (db && !cidade.id.startsWith('local')) {
+                    
+                    // Remove do Firebase
+                    await db.collection("cidades").doc(cidade.id).delete();
+                    
+                    // Remove localmente
+                    cidades.splice(index, 1);
+                    
+                    mostrarNotificacao(`✅ Cidade "${cidade.nome}" excluída!`, 'success');
+                    console.log("✅ Cidade excluída do Firebase");
+                } else {
+                    // Remove localmente
+                    cidades.splice(index, 1);
+                    mostrarNotificacao(`⚠️ Cidade "${cidade.nome}" removida localmente`, 'warning');
+                }
+                
+                renderizarCidades();
+                
+            } catch (error) {
+                console.error("❌ Erro ao excluir:", error);
+                
+                // Fallback local
+                cidades.splice(index, 1);
+                mostrarNotificacao(`⚠️ Cidade "${cidade.nome}" removida localmente`, 'warning');
+                renderizarCidades();
+            }
+        }
+
+        function limparFormulario() {
+            document.getElementById('nomeCidade').value = '';
+            document.getElementById('valorCidade').value = '';
+            editandoIndex = null;
+            document.getElementById('btnSalvar').textContent = 'Adicionar Cidade';
+        }
+
+        // ========== INICIALIZAÇÃO ==========
+        document.addEventListener('DOMContentLoaded', async function() {
+            console.log("📱 Página carregada!");
+            
+            // Inicializar Firebase
+            const firebaseInicializado = inicializarFirebase();
+            
+            if (!firebaseInicializado) {
+                mostrarNotificacao("Erro ao carregar Firebase", "error");
+                return;
+            }
+            
+            // Verificar autenticação
+            const autenticado = await verificarAutenticacao();
+            
+            if (!autenticado) {
+                mostrarNotificacao("Você precisa fazer login primeiro", "error");
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 1500);
+                return;
+            }
+            
+            // Configurar botão
+            const btnSalvar = document.getElementById('btnSalvar');
+            btnSalvar.addEventListener('click', salvarCidade);
+            
+            // Carregar cidades
+            carregarCidades();
+        });
+
+        // ========== TORNA FUNÇÕES GLOBAIS ==========
+        window.salvarCidade = salvarCidade;
+        window.logout = logout;
+    </script>
+</body>
+</html>
